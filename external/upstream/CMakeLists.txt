@@ -28,6 +28,7 @@ foreach(dir
   ddx
   integratorxx
   gauxc  # keep this _after_ integratorxx as it's checking <project>_DIR
+  skalaxc
   )
   add_subdirectory(${dir})
 endforeach()
