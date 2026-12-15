@@ -36,7 +36,7 @@ def h2o_cation():
 
 def test_onedft_registration():
     """Learned functionals are methods only when this build can run them."""
-    available = psi4.addons("gauxc_onedft")
+    available = psi4.addons("skalaxc") or psi4.addons("gauxc_onedft")
     procedures = psi4.driver.procedures
     assert ("skala" in procedures["energy"]) == available
     assert ("skala" in procedures["gradient"]) == available
@@ -53,12 +53,13 @@ def test_onedft_registration():
 @pytest.mark.quick
 @uusing("gauxc_onedft")
 def test_onedft_requires_gauxc_integrator(h2o, reference):
-    psi4.set_options({"basis": "sto-3g", "reference": reference})
+    # with SkalaXC built, learned functionals default to it; ask for the internal integrator explicitly
+    psi4.set_options({"basis": "sto-3g", "reference": reference, "dft_xc_integrator_packages": ["internal"]})
     with pytest.raises(Exception, match="No DensityFunctionalIntegratorManager managed to initialize"):
         psi4.energy("onedft-pbe")
     # the dispatcher's per-integrator reasons go to the output file
     psi4.core.flush_outfile()
-    assert "evaluated only by GauXC" in Path("pytest_output.dat").read_text(errors="replace")
+    assert "Learned (OneDFT) functional ONEDFT-PBE is evaluated only by" in Path("pytest_output.dat").read_text(errors="replace")
 
 
 @pytest.mark.parametrize("functional", ["pbe", "tpss"])
@@ -173,7 +174,7 @@ def test_onedft_nonlocal_energy(h2o, gauxc_exec):
     })
     e_rks = psi4.energy("scf", dft_functional=NONLOCAL)
     # regression value (CPU); guards the feature plumbing (layout, units, atom ordering) against silent change
-    assert psi4.compare_values(-76.7650063756, e_rks, "nonlocal model RKS energy", atol=1.e-6)
+    assert psi4.compare_values(-76.4564705364, e_rks, "nonlocal model RKS energy", atol=1.e-6)
 
     psi4.set_options({"reference": "uks"})
     e_uks = psi4.energy("scf", dft_functional=NONLOCAL)

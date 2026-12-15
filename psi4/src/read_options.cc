@@ -1948,7 +1948,8 @@ int read_options(const std::string &name, Options &options, bool suppress_printi
         tmp.add(std::string("INTERNAL"));
         /*- The array of DFT integrators to try, falling back to the next if the other has an
         error (usually not supporting the desired feature). Available integrators depend on
-        your local Psi configuration. At most, they are INTERNAL, GAUXC, and BRIANQC. -*/
+        your local Psi configuration. At most, they are INTERNAL, GAUXC, SKALAXC, and BRIANQC. Learned
+        functionals (e.g., Skala) run only through SKALAXC, which is their default. -*/
         options.add("DFT_XC_INTEGRATOR_PACKAGES", new ArrayType(tmp));
         /*- Number of spherical points (A :ref:`Lebedev Points <table:lebedevorder>` number). -*/
         options.add_int("DFT_SPHERICAL_POINTS", 302);
@@ -2045,6 +2046,28 @@ int read_options(const std::string &name, Options &options, bool suppress_printi
         Skala, which Psi4 does not distribute. A functional's model file is sought here
         first, then in the model directory of the GauXC installation. -*/
         options.add_str_i("GAUXC_ONEDFT_MODEL_DIR", "");
+#endif
+#ifdef USING_skalaxc
+        /*- Path to the SkalaXC library (libskalaxc), which Psi4 loads at runtime when a learned
+        functional is first run through the SKALAXC integrator. If unset, environment variable
+        PSI4_SKALAXC_LIBRARY is used, else the SkalaXC Psi4 was built against, else the library
+        search path. !expert -*/
+        options.add_str_i("SKALAXC_LIBRARY", "");
+        /*- Directory holding the model files of learned functionals. A functional's model file is
+        sought here only, if set, else in the SkalaXC installation's model directory. -*/
+        options.add_str_i("SKALAXC_MODEL_DIR", "");
+        /*- Atomic grid for SkalaXC, one of its presets. SkalaXC does not use
+        |scf__dft_radial_points| and |scf__dft_spherical_points|. -*/
+        options.add_str("SKALAXC_GRID", "ULTRAFINE",
+                        "FINE ULTRAFINE SUPERFINE GM3 GM5 PYSCF0 PYSCF1 PYSCF2 PYSCF3 PYSCF4 PYSCF5 PYSCF6 PYSCF7 PYSCF8 PYSCF9");
+        /*- Radial quadrature for SkalaXC. -*/
+        options.add_str("SKALAXC_RADIAL_SCHEME", "MURA", "MURA TREUTLER EM BECKE");
+        /*- Grid pruning scheme for SkalaXC. -*/
+        options.add_str("SKALAXC_PRUNING_SCHEME", "NONE", "NONE ROBUST TREUTLER");
+        /*- Nuclear weights scheme for SkalaXC. -*/
+        options.add_str("SKALAXC_NUCLEAR_SCHEME", "STRATMANN", "STRATMANN BECKE");
+        /*- Number of grid points per batch for SkalaXC. !expert -*/
+        options.add_int("SKALAXC_GRID_BATCH_SIZE", 512);
 #endif
 
         /*- SUBSECTION TDSCF -*/

@@ -19,6 +19,13 @@ if(TARGET gauxc::gauxc)
   target_compile_definitions(psi4_optional_deps INTERFACE USING_gauxc)
 endif()
 
+if(TARGET SkalaXC::skalaxc)
+  # SkalaXC's C headers only: libskalaxc (and its libtorch) is dlopen'd at runtime by libfock/skalaxc_int.cc
+  target_include_directories(psi4_optional_deps INTERFACE $<TARGET_PROPERTY:SkalaXC::skalaxc,INTERFACE_INCLUDE_DIRECTORIES>)
+  target_link_libraries(psi4_optional_deps INTERFACE ${CMAKE_DL_LIBS})
+  target_compile_definitions(psi4_optional_deps INTERFACE USING_skalaxc)
+endif()
+
 # CUDA runtime arrives through a GPU-using addon (e.g., device-enabled GauXC); enables libpsi4util/cuda_diagnostics
 if(TARGET CUDA::cudart)
   target_link_libraries(psi4_optional_deps INTERFACE CUDA::cudart)

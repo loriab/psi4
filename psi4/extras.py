@@ -181,6 +181,7 @@ _addons_ = {
     "gauxc": _CMake_to_Py_boolean("@ENABLE_gauxc@"),
     "gauxc_gpu": _CMake_to_Py_boolean("@ENABLE_gauxc@") and _CMake_to_Py_boolean("@gauxc_ENABLE_GPU@"),
     "gauxc_onedft": _CMake_to_Py_boolean("@ENABLE_gauxc@") and _CMake_to_Py_boolean("@gauxc_ENABLE_ONEDFT@"),
+    "skalaxc": _CMake_to_Py_boolean("@ENABLE_skalaxc@"),  # compiled in; libskalaxc itself is loaded at runtime
     "integratorxx": _CMake_to_Py_boolean("@ENABLE_IntegratorXX@"),
     "ooo": _CMake_to_Py_boolean("@ENABLE_OpenOrbitalOptimizer@"),
     "qcmanybody": which_import("qcmanybody", return_bool=True),

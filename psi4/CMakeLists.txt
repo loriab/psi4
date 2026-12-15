@@ -199,6 +199,19 @@ else()
     message(STATUS "Disabled GauXC ${gauxc_DIR}")
 endif()
 
+if(${ENABLE_skalaxc})
+    # Only SkalaXC's C headers are compiled against, and libskalaxc is dlopen'd when first needed, so
+    #   neither it nor libtorch is a link- or load-time dependency of psi4. No Torch hints needed here.
+    find_package(SkalaXC 0.1 CONFIG REQUIRED COMPONENTS CXX)  # edit in codedeps
+    get_property(_loc TARGET SkalaXC::skalaxc PROPERTY LOCATION)
+    if(SkalaXC_CUDA_ENABLED)
+        message(STATUS "SkalaXC at ${_loc} is CUDA-enabled; Psi4 uses it on the host only")
+    endif()
+    message(STATUS "${Cyan}Using SkalaXC${ColourReset}: ${_loc} (version ${SkalaXC_VERSION}, torch ${SkalaXC_TORCH_VERSION}; loaded at runtime)")
+else()
+    message(STATUS "Disabled SkalaXC ${SkalaXC_DIR}")
+endif()
+
 if(${ENABLE_gdma})
     # neither gdma nor pygdma actually needed c-side; runtime detection would
     #   do just as well. included for completeness and so gdma_PYMOD can be
@@ -414,10 +427,10 @@ install(
 install(
   DIRECTORY
     ../tests/pytests/test_fchk_writer
-    ../tests/pytests/test_gauxc_onedft
     ../tests/pytests/test_gauxc_writer
     ../tests/pytests/test_molden_writer
     ../tests/pytests/test_psi4_qcschema
+    ../tests/pytests/test_skalaxc
   DESTINATION ${CMAKE_INSTALL_PREFIX}/${CMAKE_INSTALL_LIBDIR}${PYMOD_INSTALL_LIBDIR}/psi4/tests/
   )
 

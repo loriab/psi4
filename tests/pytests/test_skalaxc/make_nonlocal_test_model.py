@@ -25,17 +25,19 @@
 #
 # @END LICENSE
 #
-"""Write ``nonlocal_test.fun``, a synthetic GauXC OneDFT model (protocol 2) that uses the nonlocal features.
+"""Write ``nonlocal_test.fun``, a synthetic SkalaXC model (protocol 2) using the nonlocal features.
 
-GauXC's bundled models (lda/pbe/tpss.fun) read only per-point features. Learned functionals like Skala also read
-grid coordinates, atomic coordinates, and per-atom grid information, which take a separate path through GauXC
-(gathering points into atom order, gradients with respect to points and atoms). This model is not a physical
-functional; it is smooth, translation- and rotation-invariant, and exercises that path:
+SkalaXC's models of traditional functionals (ldax/pbe/tpss.fun) read only per-point features. Learned functionals
+like Skala also read grid coordinates, atomic coordinates, and per-atom grid information, which take a separate path
+through SkalaXC (gathering points into atom order, gradients with respect to points and atoms). This model is not a
+physical functional; it is smooth, translation- and rotation-invariant, and exercises that path:
 
-    e(r) = e_x^LDA(rho_a, rho_b)(r) * [1 + A sum_K tanh(N_K / N0) exp(-|r - R_K|^2 / S^2)]
+    e(r) = e_x^LDA(rho_a, rho_b)(r) * [1 + A tanh(N_K / N0) exp(-|r - R_K|^2 / S^2)],   r in the grid of atom K
 
 where N_K = sum_{i in grid of atom K} w_raw_i rho(r_i) integrates the density with atom K's raw (unpartitioned)
-grid weights, so the potential is nonlocal.
+grid weights, so the potential is nonlocal. Like Skala, the model is local to each atomic domain (an atom and its
+grid points): SkalaXC evaluates it one domain, or one batch of equal-size domains, per call, so a model coupling
+domains would see only part of the molecule.
 
 Run with any Python that has PyTorch (the .fun is committed; Psi4 itself does not need Python torch):
     python make_nonlocal_test_model.py [outdir]
@@ -83,11 +85,15 @@ class NonlocalTestFunctional(torch.nn.Module):
         rho_tot = torch.sum(rho, dim=0)
         n_atom = torch.zeros(natoms, dtype=rho.dtype, device=rho.device).index_add(0, owner, raw_w * rho_tot)
 
-        # atom-centered Gaussians of the grid points
-        d2 = torch.sum((points.unsqueeze(1) - atoms.unsqueeze(0))**2, dim=2)  # [npts, natoms]
-        gauss = torch.exp(-d2 / self.width2)
-        factor = 1.0 + self.amp * torch.sum(gauss * torch.tanh(n_atom / self.n0).unsqueeze(0), dim=1)
+        # Gaussian of each grid point about its own atom
+        d2 = torch.sum((points - atoms[owner])**2, dim=1)  # [npts]
+        factor = 1.0 + self.amp * torch.tanh(n_atom[owner] / self.n0) * torch.exp(-d2 / self.width2)
         return ex * factor
+
+    @torch.jit.export
+    def get_exc(self, mol: Dict[str, torch.Tensor]) -> torch.Tensor:
+        # SkalaXC calls the integrated energy
+        return torch.sum(self.get_exc_density(mol) * mol["grid_weights"])
 
 
 def main(outdir: Path):
@@ -95,7 +101,7 @@ def main(outdir: Path):
     extra = {
         "features": json.dumps(FEATURES),
         "protocol_version": json.dumps(2),
-        "metadata": json.dumps({"description": "Psi4 synthetic nonlocal OneDFT test model; not a real functional"}),
+        "metadata": json.dumps({"description": "Psi4 synthetic nonlocal SkalaXC test model; not a real functional"}),
     }
     out = outdir / "nonlocal_test.fun"
     torch.jit.save(model, str(out), _extra_files=extra)

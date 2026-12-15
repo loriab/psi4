@@ -24,6 +24,7 @@ list(APPEND sources
   jk.cc
   points.cc
   sap.cc
+  skalaxc_int.cc
   solver.cc
   soscf.cc
   v.cc
@@ -42,6 +43,15 @@ target_link_libraries(fock
   PRIVATE
     pybind11::headers
   )
+
+if(TARGET SkalaXC::skalaxc)
+  # libskalaxc is dlopen'd, not linked; tell the loader where the build-time one lives and which C API it compiled against
+  set_source_files_properties(skalaxc_int.cc
+    PROPERTIES
+      COMPILE_DEFINITIONS "PSI4_SKALAXC_LIBRARY_DEFAULT=\"$<TARGET_SONAME_FILE:SkalaXC::skalaxc>\";PSI4_SKALAXC_HEADER_VERSION=\"${SkalaXC_VERSION}\""
+      SKIP_UNITY_BUILD_INCLUSION ON
+    )
+endif()
 
 # snLinK.cc includes <libint2.hpp>: with libint2 >=2.14 such a TU peaks at 5.6+ GB (GCC) just from the
 #   libint2 engine headers. Compile it separately so it shares the memory-sized job pool with the

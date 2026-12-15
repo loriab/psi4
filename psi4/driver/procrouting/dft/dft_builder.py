@@ -43,6 +43,10 @@ dict = {
       "XC_METHOD_NAME": {}      must match a LibXC method, see libxc_functionals.py for examples
      },                         if present, the x/c_functionals and x_hf/c_mp2 parameters are not read!
 
+        "skalaxc":  {          definition of a learned functional evaluated by SkalaXC
+              "model": ""        its TorchScript model file, e.g., "skala-1.1.fun" (see SKALAXC_MODEL_DIR)
+     },                         if present, no xc/x/c_functionals or x_hf/c_mp2 parameters may be given
+
   "x_functionals":  {          definition of X contributions
        "X_METHOD_NAME":  {       must match a LibXC method
                  "alpha": 1.0,   coefficient for (global) GGA exchange, by default 1.0
@@ -88,7 +92,7 @@ from psi4 import core, extras
 
 from ...p4util.exceptions import ValidationError
 from . import (dh_functionals, gga_functionals, hyb_functionals, lda_functionals, libxc_functionals, mgga_functionals,
-               onedft_functionals)
+               skalaxc_functionals)
 
 dict_functionals = {}
 dict_functionals.update(libxc_functionals.functional_list)
@@ -97,7 +101,7 @@ dict_functionals.update(gga_functionals.functional_list)
 dict_functionals.update(mgga_functionals.functional_list)
 dict_functionals.update(hyb_functionals.functional_list)
 dict_functionals.update(dh_functionals.functional_list)
-dict_functionals.update(onedft_functionals.functional_list)
+dict_functionals.update(skalaxc_functionals.functional_list)
 
 # remove r2scan-3c from dictionary if dftd4 <= v3.5.0
 if new_d4_api is False:
@@ -188,13 +192,13 @@ def check_consistency(func_dictionary):
             raise ValidationError(
                 "SCF: Provided name for a custom dft_functional matches an already defined one: %s." % (name))
 
-    # 1) a learned (OneDFT) functional takes all its XC from the model file
-    if "onedft" in func_dictionary:
-        if "model" not in func_dictionary["onedft"]:
-            raise ValidationError("SCF: No model file specified in OneDFT functional %s." % (name))
+    # 1) a learned functional takes all its XC from the SkalaXC model file
+    if "skalaxc" in func_dictionary:
+        if "model" not in func_dictionary["skalaxc"]:
+            raise ValidationError("SCF: No model file specified in learned (SkalaXC) functional %s." % (name))
         for key in ["xc_functionals", "x_functionals", "x_hf", "c_functionals", "c_mp2"]:
             if key in func_dictionary:
-                raise ValidationError("SCF: OneDFT functional %s takes its XC from the model file, so it "
+                raise ValidationError("SCF: Learned functional %s takes its XC from the model file, so it "
                                       "can't also specify %s." % (name, key))
 
     # 1a) sanity checks definition of xc_functionals
@@ -290,11 +294,12 @@ def unavailable_libxc_functionals(func_dictionary):
 
 def functional_available(func_dictionary):
     """Whether this build can run a functional definition: every LibXC functional
-    it needs is present in the linked LibXC build, and, for a learned (OneDFT)
-    functional, GauXC is built with OneDFT. A functional that can't be run must
-    not be registered as an available method."""
-    if "onedft" in func_dictionary:
-        return extras.addons("gauxc_onedft")
+    it needs is present in the linked LibXC build, and, for a learned
+    functional, Psi4 is built with SkalaXC. A functional
+    that can't be run must not be registered as an available method. (SkalaXC
+    itself is loaded only when such a functional is first run.)"""
+    if "skalaxc" in func_dictionary:
+        return extras.addons("skalaxc")
     return not unavailable_libxc_functionals(func_dictionary)
 
 
@@ -317,17 +322,17 @@ def build_superfunctional_from_dictionary(func_dictionary, npoints, deriv, restr
             f"functional(s) {missing} not present in the linked LibXC build; the "
             f"method is unavailable in this LibXC version.")
 
-    # A learned (OneDFT) functional runs only through GauXC's OneDFT path
-    if "onedft" in func_dictionary and not extras.addons("gauxc_onedft"):
+    # A learned functional runs only through SkalaXC
+    if "skalaxc" in func_dictionary and not extras.addons("skalaxc"):
         raise ValidationError(
-            f"SCF: functional '{func_dictionary['name']}' is a learned (OneDFT) functional, which requires "
-            "Psi4 built with GauXC and gauxc_ENABLE_ONEDFT.")
+            f"SCF: functional '{func_dictionary['name']}' is a learned functional, which requires "
+            "Psi4 built with ENABLE_skalaxc.")
 
-    # A learned (OneDFT) functional is a blank SuperFunctional carrying only its model file
-    if "onedft" in func_dictionary:
+    # A learned functional is a blank SuperFunctional carrying only its SkalaXC model file
+    if "skalaxc" in func_dictionary:
         sup = core.SuperFunctional.blank()
-        sup.set_onedft_model(func_dictionary["onedft"]["model"])
-        sup.set_description("    " + func_dictionary["name"] + " Learned XC Functional (OneDFT)\n")
+        sup.set_onedft_model(func_dictionary["skalaxc"]["model"])
+        sup.set_description("    " + func_dictionary["name"] + " Learned XC Functional (SkalaXC)\n")
 
     # Or process the "xc_functionals" special case
     elif "xc_functionals" in func_dictionary:

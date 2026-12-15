@@ -67,6 +67,9 @@
 #ifdef USING_gauxc
 #include "psi4/libfock/gauxc_int.h"
 #endif
+#ifdef USING_skalaxc
+#include "psi4/libfock/skalaxc_int.h"
+#endif
 #ifdef USING_BrianQC
 
 #include <use_brian_wrapper.h>
@@ -1238,7 +1241,12 @@ std::shared_ptr<UHF> UHF::c1_deep_copy(std::shared_ptr<BasisSet> basis) {
 void UHF::setup_potential() {
     if (functional_->needs_xc()) {
         std::vector<std::shared_ptr<DensityFunctionalIntegratorManager>> managers;
-        for (auto integrator: options_.get_string_vector("DFT_XC_INTEGRATOR_PACKAGES")) {
+        auto integrators = options_.get_string_vector("DFT_XC_INTEGRATOR_PACKAGES");
+#ifdef USING_skalaxc
+        // A learned functional runs only through SkalaXC, so default to it
+        if (functional_->is_onedft() && !options_["DFT_XC_INTEGRATOR_PACKAGES"].has_changed()) integrators = {"SKALAXC"};
+#endif
+        for (auto integrator: integrators) {
             std::ranges::transform(integrator, integrator.begin(), [](unsigned char c){
                 return std::toupper(c);
             });
@@ -1253,6 +1261,11 @@ void UHF::setup_potential() {
 #ifdef USING_gauxc
             else if (integrator == "GAUXC") {
                     managers.push_back(std::make_shared<GauUV>(functional_, basisset_, options_));
+            }
+#endif
+#ifdef USING_skalaxc
+            else if (integrator == "SKALAXC") {
+                    managers.push_back(std::make_shared<SkalaXCManager>(functional_, basisset_, options_));
             }
 #endif
             else {

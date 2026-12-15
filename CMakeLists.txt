@@ -131,6 +131,7 @@ option(ENABLE_Einsums "Enables the Einsums tensor library" OFF)
 option(ENABLE_simint "Enables use of SIMINT two-electron integral library" OFF)
 option(ENABLE_cint "Enables use of the libcint two-electron integral library (experimental). Can also detect a qcint" OFF)
 option(ENABLE_gauxc "Enables use of GauXC density functional library" OFF)
+option(ENABLE_skalaxc "Enables learned density functionals (e.g., Skala) through SkalaXC. Psi4 loads SkalaXC (and its LibTorch) only at runtime" OFF)
 option(ENABLE_gdma "Enables Stone's GDMA multipole code (requires Fortran; can also be added at runtime)" OFF)
 option(ENABLE_IntegratorXX "Enables use of IntegratorXX density functional grids library" OFF)
 option(ENABLE_OpenOrbitalOptimizer "Enables the OpenOrbitalOptimizer library (requires Armadillo)" OFF)
@@ -295,6 +296,7 @@ ExternalProject_Add(psi4-core
            brianqc_external
            integratorxx_external
            gauxc_external
+           skalaxc_external
 
    SOURCE_DIR ${CMAKE_CURRENT_SOURCE_DIR}/psi4
    CMAKE_ARGS -DCMAKE_INSTALL_PREFIX=${STAGED_INSTALL_PREFIX}
@@ -348,6 +350,7 @@ ExternalProject_Add(psi4-core
               -DENABLE_gauxc=${ENABLE_gauxc}
               -Dgauxc_ENABLE_GPU=${gauxc_ENABLE_GPU}
               -Dgauxc_ENABLE_ONEDFT=${gauxc_ENABLE_ONEDFT}
+              -DENABLE_skalaxc=${ENABLE_skalaxc}
               -DENABLE_ecpint=${ENABLE_ecpint}
               -DENABLE_libefp=${ENABLE_libefp}
               -DENABLE_Einsums=${ENABLE_Einsums}
@@ -380,6 +383,7 @@ ExternalProject_Add(psi4-core
               -DIntegratorXX_DIR=${IntegratorXX_DIR}
               -DExchCXX_DIR=${ExchCXX_DIR}
               -Dgauxc_DIR=${gauxc_DIR}
+              -DSkalaXC_DIR=${SkalaXC_DIR}
               -Dpylibefp_DIR=${pylibefp_DIR}
               -Dsimint_DIR=${simint_DIR}
               -Dcint_DIR=${cint_DIR}

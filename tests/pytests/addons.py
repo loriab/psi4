@@ -140,6 +140,7 @@ _programs = {
     "gauxc_cpu": psi4.addons("gauxc"),
     "gauxc_gpu": psi4.addons("gauxc_gpu"),
     "gauxc_onedft": psi4.addons("gauxc_onedft"),
+    "skalaxc": psi4.addons("skalaxc"),
     "ooo": psi4.addons("ooo"),
     "pandas": which_import("pandas", return_bool=True),
     "otr": psi4.addons("otr"),
